@@ -24,7 +24,7 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-        - name: Run ESLint
+      - name: Run ESLint
         run: npm run lint
 
       - name: Generate Next.js route types
