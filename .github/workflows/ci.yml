@@ -38,3 +38,38 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+  deploy:
+    name: Deploy to EC2
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
+
+    steps:
+      - name: Deploy over SSH and run health check
+        env:
+          EC2_HOST: ${{ secrets.EC2_HOST }}
+          EC2_USER: ${{ secrets.EC2_USER }}
+          EC2_SSH_KEY: ${{ secrets.EC2_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$EC2_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$EC2_HOST" >> ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key "$EC2_USER@$EC2_HOST" '
+            set -e
+            cd ~/Expense-Tracker
+            git fetch origin main
+            git reset --hard origin/main
+            npm ci
+            npm run build
+            pm2 reload pennywise || pm2 restart pennywise
+            sleep 3
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1)
+            echo "Health check status: $STATUS"
+            test "$STATUS" -eq 200
+          '
