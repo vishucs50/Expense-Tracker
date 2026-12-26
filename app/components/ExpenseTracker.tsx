@@ -227,7 +227,11 @@ function ExpenseTracker({ initialMonth, todayDate }: ExpenseTrackerProps) {
       Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
         byte.toString(16).padStart(2, "0"),
       ).join("");
-    const error = updateExpenses((current) => [{ ...expense, id }, ...current]);
+    // The form retains the draft on failure, so a retry must not duplicate it.
+    const error = updateExpenses(
+      (current) => [{ ...expense, id }, ...current],
+      { rollbackOnError: true },
+    );
     if (error) return error;
 
     setSelectedMonth(expense.date.slice(0, 7));
