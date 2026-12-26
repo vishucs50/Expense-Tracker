@@ -84,6 +84,7 @@ export function getServerExpenseSnapshot() {
 
 export function updateExpenses(
   updater: (current: ExpenseRecord[]) => ExpenseRecord[],
+  { rollbackOnError = false } = {},
 ) {
   const current = getExpenseSnapshot();
   if (current.readOnly) return current.error;
@@ -98,7 +99,7 @@ export function updateExpenses(
   } catch (error) {
     console.error("Could not save expenses in this browser.", error);
     cachedSnapshot = {
-      ...current,
+      expenses: rollbackOnError ? current.expenses : expenses,
       error:
         "Your browser could not save changes. Check available storage and privacy settings.",
       readOnly: false,

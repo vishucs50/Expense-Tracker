@@ -186,6 +186,24 @@ describe("expenses localStorage helpers", () => {
     expect(errorSpy).toHaveBeenCalled();
   });
 
+  it("keeps a failed form submission out of the ledger until retry succeeds", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { getExpenseSnapshot, updateExpenses } = await loadExpensesModule();
+    const existing = { ...sampleExpense, id: "existing" };
+    updateExpenses(() => [existing]);
+    vi.spyOn(storage, "setItem").mockImplementationOnce(() => {
+      throw new Error("quota exceeded");
+    });
+    const submit = () => updateExpenses(
+      (current) => [sampleExpense, ...current],
+      { rollbackOnError: true },
+    );
+    expect(submit()).toMatch(/could not save changes/i);
+    expect(getExpenseSnapshot().expenses).toEqual([existing]);
+    expect(submit()).toBe("");
+    expect(getExpenseSnapshot().expenses).toEqual([sampleExpense, existing]);
+  });
+
   it("auto-seeds only when the storage key is missing", async () => {
     const { EXPENSES_STORAGE_KEY, getExpenseSnapshot, seedExpensesIfEmpty } =
       await loadExpensesModule();
