@@ -722,10 +722,7 @@ function ExpenseTracker({ initialMonth, todayDate }: ExpenseTrackerProps) {
             )}
           </Card>
 
-          <footer className="flex flex-col gap-1 pb-2 text-center text-xs text-[#a2aba4] sm:flex-row sm:justify-between sm:text-left">
-            <span>Made for mindful spending.</span>
-            <span>Your entries are saved locally on this device.</span>
-          </footer>
+          
         </div>
       </main>
     </div>
