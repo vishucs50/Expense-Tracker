@@ -86,7 +86,7 @@ export function updateExpenses(
   updater: (current: ExpenseRecord[]) => ExpenseRecord[],
 ) {
   const current = getExpenseSnapshot();
-  if (current.readOnly) return;
+  if (current.readOnly) return current.error;
 
   const expenses = updater(current.expenses);
   const raw = JSON.stringify(expenses);
@@ -98,14 +98,16 @@ export function updateExpenses(
   } catch (error) {
     console.error("Could not save expenses in this browser.", error);
     cachedSnapshot = {
-      expenses,
+      ...current,
       error:
         "Your browser could not save changes. Check available storage and privacy settings.",
       readOnly: false,
     };
   }
 
+  const error = cachedSnapshot.error;
   window.dispatchEvent(new Event(EXPENSES_CHANGED_EVENT));
+  return error;
 }
 
 export function seedExpensesIfEmpty(todayDate: string) {

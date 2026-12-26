@@ -12,7 +12,7 @@ import {
 } from "@/types/record";
 
 interface ExpenseFormProps {
-  onAdd: (expense: NewExpense) => void;
+  onAdd: (expense: NewExpense) => string;
   initialDate: string;
 }
 
@@ -40,12 +40,17 @@ export default function ExpenseForm({ onAdd, initialDate }: ExpenseFormProps) {
       return;
     }
 
-    onAdd({
+    const saveError = onAdd({
       title: title.trim(),
       amount: numericAmount,
       category,
       date,
     });
+    if (saveError) {
+      setError(saveError);
+      setAdded(false);
+      return;
+    }
     setTitle("");
     setAmount("");
     setError("");
@@ -152,7 +157,7 @@ export default function ExpenseForm({ onAdd, initialDate }: ExpenseFormProps) {
         type="submit"
         className="h-9 w-full rounded-full bg-[#184c39] text-sm font-medium text-white shadow-none hover:bg-[#254b30]"
       >
-        Add expense
+        Save expense
         <ArrowUpRight size={16} aria-hidden="true" />
       </Button>
     </form>

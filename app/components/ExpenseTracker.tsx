@@ -93,6 +93,12 @@ const categoryStyles: Record<
   },
 };
 
+function focusExpenseForm(event: React.MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  document.getElementById("add-expense")?.scrollIntoView({ block: "center" });
+  document.getElementById("expense-title")?.focus({ preventScroll: true });
+}
+
 function getLocalDate() {
   const today = new Date();
   const month = String(today.getMonth() + 1).padStart(2, "0");
@@ -216,11 +222,22 @@ function ExpenseTracker({ initialMonth, todayDate }: ExpenseTrackerProps) {
   }, [monthExpenses, search, selectedCategory]);
 
   function addExpense(expense: Omit<ExpenseRecord, "id">) {
+    // randomUUID is unavailable on plain HTTP outside localhost.
+    const id = crypto.randomUUID?.() ??
+      Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) =>
+        byte.toString(16).padStart(2, "0"),
+      ).join("");
+    const error = updateExpenses((current) => [{ ...expense, id }, ...current]);
+    if (error) return error;
+
     setSelectedMonth(expense.date.slice(0, 7));
-    updateExpenses((current) => [
-      { ...expense, id: crypto.randomUUID() },
-      ...current,
-    ]);
+    setSearch("");
+    setSelectedCategory("All categories");
+    if (expenses.filter((item) => item.date.slice(0, 7) === expense.date.slice(0, 7) &&
+      item.date > expense.date).length >= INITIAL_VISIBLE_TRANSACTIONS) {
+      setShowAllTransactions(true);
+    }
+    return "";
   }
 
   function removeExpense(id: string) {
@@ -266,7 +283,7 @@ function ExpenseTracker({ initialMonth, todayDate }: ExpenseTrackerProps) {
             <a className="rounded-full px-3 py-1.5 hover:bg-white" href="#spending-breakdown">Categories</a>
             <a className="rounded-full px-3 py-1.5 hover:bg-white" href="#transactions">Transactions</a>
           </div>
-          <a href="#add-expense" className="flex items-center gap-1 rounded-full bg-[#184c39] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#256247] sm:text-sm">
+          <a href="#add-expense" onClick={focusExpenseForm} className="flex items-center gap-1 rounded-full bg-[#184c39] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#256247] sm:text-sm">
             <Plus size={15} /> Add expense
           </a>
         </nav>
@@ -584,7 +601,7 @@ function ExpenseTracker({ initialMonth, todayDate }: ExpenseTrackerProps) {
                   {monthExpenses.length === 0 && (
                     <div className="mt-3.5 flex flex-wrap items-center justify-center gap-3">
                       <a
-                        href="#add-expense"
+                        href="#add-expense" onClick={focusExpenseForm}
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#4d8058] hover:text-[#315c3d]"
                       >
                         Add your first expense{" "}
